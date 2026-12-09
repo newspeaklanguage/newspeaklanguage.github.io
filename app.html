@@ -26,8 +26,11 @@ body { margin: 0; background: #fff; }
   };
   try {
     const [wasm, snapshot] = await Promise.all([fetchBytes('eurasia_web.wasm'), fetchBytes('base.eus')]);
-    // ?interpret runs without the compiler.
-    const jit = new URLSearchParams(location.search).has('interpret') ? 0 : 1;
+    // A method is compiled at its 100th activation, as on a document page
+    // (newspeak's deploy-boot.js, which says why). ?jit=n compiles at the
+    // nth; ?interpret runs without the compiler.
+    const params = new URLSearchParams(location.search);
+    const jit = params.has('interpret') ? 0 : Number(params.get('jit') || 100);
     const result = await run(wasm, snapshot, { print: (line) => console.log(line), jit });
     console.log('eurasia:', result.status === 'exited' ? `exited ${result.code}` : 'idle');
   } catch (e) {
