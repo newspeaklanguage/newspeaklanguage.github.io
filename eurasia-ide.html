@@ -41,7 +41,14 @@ body { margin: 0; background: #fff; }
      running image to this page, which keeps it in the browser's origin
      private file system (directory eurasia-images). When there are saved
      images and no snapshot parameter, the page offers them, or a fresh IDE,
-     before it starts; image=name opens one directly. -->
+     before it starts; image=name opens one directly.
+     Time travel (timeline.mjs): while recording, Ctrl-Shift-T or
+     eurasiaTimeline() shows the session's timeline, and opening a moment
+     opens this page on it in a new tab (moment=name, from the directory
+     eurasia-moments), where it goes on live. The timeline also stops inside
+     turns, at the nth send of a selector; that moment opens with stopped,
+     and the thread there goes to the IDE's debugger. timeline.html does the same for
+     a saved log. -->
 <script type="module">
   import { run, genesis } from './eurasia.mjs';
   import { imageStore } from './images.mjs';
@@ -81,6 +88,10 @@ body { margin: 0; background: #fff; }
   const startingImage = async () => {
     if (params.has('snapshot')) return fetchBytes(params.get('snapshot'));
     if (params.has('image')) return images.read(params.get('image'));
+    if (params.has('moment')) {
+      const { moments } = await import('./timeline.mjs');
+      return moments.read(params.get('moment'));
+    }
     const saved = await images.list();
     return (saved.length > 0 && await images.choose(saved, 'Start a fresh IDE')) || fetchBytes('ide/base.eus');
   };
@@ -114,15 +125,31 @@ body { margin: 0; background: #fff; }
         if (!response.ok) throw new Error(`upload failed: ${response.status}`);
         return `${bytes.length} bytes uploaded as uploads/${name}`;
       };
+      // The session's timeline: the log so far, replayed in a Worker to
+      // the moment opened, which opens in a new tab of this page.
+      window.eurasiaTimeline = async () => {
+        const [{ replayWorker }, { showTimeline, openMoment, openStop }] = await Promise.all([
+          import('./replay.mjs'), import('./timeline.mjs'),
+        ]);
+        const replay = await replayWorker(wasm, controls.log());
+        showTimeline(replay.index, {
+          title: 'This session',
+          open: (position) => openMoment(replay, position, location.pathname),
+          stop: (rule) => openStop(replay, rule, location.pathname),
+          onClose: () => replay.close(),
+        });
+        return `${replay.index.length} moments`;
+      };
       // Capturing, before the IDE's own handlers: outside any VM call.
       window.addEventListener('keydown', (e) => {
-        if (e.ctrlKey && e.shiftKey && e.key === 'L') {
+        if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'T')) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          setTimeout(window.eurasiaSaveLog, 0);
+          const action = e.key === 'L' ? window.eurasiaSaveLog : window.eurasiaTimeline;
+          setTimeout(() => Promise.resolve(action()).catch((x) => console.error('eurasia:', x.message)), 0);
         }
       }, true);
-      console.log('eurasia: recording; eurasiaSaveLog() or Ctrl-Shift-L saves the log');
+      console.log('eurasia: recording; eurasiaSaveLog() or Ctrl-Shift-L saves the log, eurasiaTimeline() or Ctrl-Shift-T shows its timeline');
     }
     const result = await run(wasm, snapshot, {
       print: (line) => console.log(line),
@@ -130,7 +157,15 @@ body { margin: 0; background: #fff; }
       keep,
       jit,
       names: params.has('names'),
-      onStart: (c) => { controls = c; },
+      // A moment a replay stopped at (time travel, tier 2): the thread
+      // there goes to the IDE's debugger.
+      stopped: params.has('moment') && params.has('stopped'),
+      onStart: (c) => {
+        controls = c;
+        // For measuring from the console: heap, expats, host references.
+        window.eurasiaStats = () => controls.stats();
+        window.eurasiaRetention = (...a) => controls.retention(...a);
+      },
       // The IDE hands over a genesis image (Mirrors>>deliverImage:named:)
       // with a JSON request ({kind: 'bundle', name, hopscotch, images}): a
       // deployment from the IDE (DeploymentManager; build and deploy design,

@@ -42,6 +42,7 @@ export function imageStore(directory) {
   const readEntry = async (entry) =>
     new Uint8Array(await (await (await (await dir()).getFileHandle(entry)).getFile()).arrayBuffer());
   const read = (name) => readEntry(fileName(name));
+  const remove = async (name) => (await dir()).removeEntry(fileName(name));
   // Offers `images` (from list), or a fresh start labelled `freshLabel`;
   // answers the chosen image's bytes, or null for the fresh start. The
   // panel is #eurasia-images.
@@ -84,7 +85,7 @@ export function imageStore(directory) {
     show(images);
     document.body.prepend(panel);
   });
-  return { store, list, read, choose };
+  return { store, list, read, remove, choose };
 }
 
 // The chooser's look, once per page.
