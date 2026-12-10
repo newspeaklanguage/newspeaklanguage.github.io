@@ -31,11 +31,12 @@
     <!-- Imports of CodeMirror CSS. -->
     <link rel="stylesheet" href="/webIDE/public/assets/lib/codemirror.css" />
 
-    <!-- ?eurasia opens the IDE on Eurasia instead (webIDE/eurasia.html, written
-         by newspeak's tool/deploy-site.sh), compiling (?jit). Its page lies in
-         this service worker's scope, so it works offline too. -->
+    <!-- The IDE runs on Eurasia (webIDE/eurasia.html, written by newspeak's
+         tool/deploy-site.sh), compiling (?jit); ?psoup keeps it on psoup, as
+         before the swap (2026-12-09). Eurasia's page lies in this service
+         worker's scope, so it works offline too. -->
     <script>
-      window.eurasiaWebIDE = new URLSearchParams(location.search).has('eurasia');
+      window.eurasiaWebIDE = !new URLSearchParams(location.search).has('psoup');
       if (window.eurasiaWebIDE) location.replace('/webIDE/eurasia.html?jit');
     </script>
   </head>
