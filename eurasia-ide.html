@@ -174,20 +174,22 @@ body { margin: 0; background: #fff; }
       // application's platform needs are zipped. That may outlast the click's
       // activation, so the page does not save the zip: it sets
       // window.eurasiaDelivery, synchronously, to a promise of a delivery
-      // ({ok, file, size, save} or {ok: false, message}; never rejected).
-      // The IDE calls save() (a promise of safeDownloadBlob's outcome) at
-      // once if the deploy click still allows a save, else from the click
-      // on Save of a confirmation (Browsing>>saveOrConfirm:saving:).
+      // ({ok, file, size, bytes} or {ok: false, message}; never rejected),
+      // bytes the zip's (a Uint8Array). The IDE saves them as it saves any
+      // bytes, with its host's saveBytes:suggestedName:, which asks for a
+      // confirmation's click when the deploy click no longer allows a save
+      // (DeploymentManager>>deployToEurasia:withMirrors:, Browsing's
+      // saveOrConfirm:saving:).
       onDeliverImage: (name, genesisImage) => {
         const request = JSON.parse(name);
         const file = `${request.name}_eurasia_app.zip`;
         window.eurasiaDelivery = genesis(wasm, genesisImage)
           .then((base) => bundle(request, base, wasm))
-          .then((blob) => ({
+          .then(async (blob) => ({
             ok: true,
             file,
             size: `${(blob.size / 1048576).toFixed(1)} MB`,
-            save: () => safeDownloadBlob(file, blob),
+            bytes: new Uint8Array(await blob.arrayBuffer()),
           }))
           .catch((e) => {
             console.error(`eurasia: ${request.name} was not built:`, e);
