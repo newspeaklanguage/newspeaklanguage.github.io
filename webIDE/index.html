@@ -32,79 +32,16 @@
     <link rel="stylesheet" href="/webIDE/public/assets/lib/codemirror.css" />
 
     <!-- The IDE runs on Eurasia (webIDE/eurasia.html, written by newspeak's
-         tool/deploy-site.sh), compiling (?jit); ?psoup keeps it on psoup, as
-         before the swap (2026-12-09). Eurasia's page lies in this service
-         worker's scope, so it works offline too. -->
+         tool/deploy-site.sh), compiling (?jit). Eurasia's page lies in this
+         service worker's scope, so it works offline too, and registers the
+         service worker itself. psoup's IDE, which ?psoup kept here, was
+         retired on 2026-12-12. -->
     <script>
-      window.eurasiaWebIDE = !new URLSearchParams(location.search).has('psoup');
-      if (window.eurasiaWebIDE) location.replace('/webIDE/eurasia.html?jit');
+      location.replace('/webIDE/eurasia.html?jit');
     </script>
   </head>
 
   <body>
-    <!-- Imports of JS scripts. -->
-    <script>
-      let scripts = [
-        // buffer MUST come before primordialsoup.js. Emscripten installs
-        // a deprecation getter on `window.buffer` (lowercase) that warns
-        // and returns undefined, and the getter is non-configurable --
-        // so the UMD bundle's assignment to `window.buffer` silently
-        // fails once primordialsoup.js has run. We load the polyfill
-        // first and pin window.Buffer (capital B, not the deprecated
-        // symbol) via the onload handler below; after that we never
-        // read window.buffer again.
-        '/webIDE/public/assets/lib/vendor/buffer-6.0.3.bundle.min.js',
-        '/webIDE/public/assets/lib/primordialsoup-setup.js',
-        '/webIDE/public/assets/lib/primordialsoup.js',
-        '/webIDE/public/assets/lib/codemirror.js',
-        '/webIDE/public/assets/lib/codemirror_autorefresh.js',
-        '/webIDE/public/assets/lib/jszip.min.js',
-        // Self-hosted third-party JS for MemoryHole + side-by-side diffs.
-        // Loaded with async=false so they execute in listed order and are
-        // in window.* before the Newspeak side first reads
-        // `global at: 'git' / 'LightningFS' / 'GitHttp' / 'diff_match_patch'`.
-        // Vendored bytes preserved at public/assets/lib/vendor/; bumping
-        // the pinned filename here requires bumping the corresponding
-        // urlsToCache entry in sw.js AND the pwaVersion.
-        '/webIDE/public/assets/lib/vendor/isomorphic-git-1.38.4.umd.min.js',
-        '/webIDE/public/assets/lib/vendor/lightning-fs-4.6.2.min.js',
-        '/webIDE/public/assets/lib/vendor/isomorphic-git-1.38.4-http-web.umd.js',
-        '/webIDE/public/assets/lib/vendor/diff_match_patch-2019-07.js',
-      ];
-      // Leaving for the Eurasia IDE: psoup's need not load.
-      if (window.eurasiaWebIDE) scripts = [];
-
-      // Dynamic scripts with async=false all load, then execute in listed order
-      // (like defer), just before DOMContentLoaded.
-      scripts.forEach(function (url) {
-        let script = document.createElement('script');
-        script.src = url;
-        script.async = false;
-        // Pin window.Buffer right after buffer's bundle finishes loading,
-        // so the next script in line (isomorphic-git) finds it as a
-        // global. The bundle exposes the export as window.buffer.Buffer.
-        if (url.indexOf('buffer-6.0.3.bundle.min.js') >= 0) {
-          script.onload = function () {
-            window.Buffer = window.buffer.Buffer;
-          };
-        }
-        document.body.appendChild(script);
-      });
-
-      if ('serviceWorker' in navigator) {
-        // Register service worker. Default scope starts at /webIDE/.
-        navigator.serviceWorker.register('/webIDE/sw.js').then(
-          (registration) => {
-            console.log('Service worker registration success: ' + registration);
-          },
-          (error) => {
-            console.error('Service worker registration failed: ' + error);
-          }
-        );
-      } else {
-        console.error('Browser does not support service workers!');
-      }
-    </script>
   </body>
 </html>
 

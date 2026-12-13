@@ -21,7 +21,7 @@
 <script src="vendor/isomorphic-git-1.38.4-http-web.umd.js"></script>
 <script src="vendor/diff_match_patch-2019-07.js"></script>
 <!-- psoup's page helpers that Newspeak reaches as window globals
-     (safeDownloadBlob, for WebFiles' saves): primordialsoup/meta/custom-post.js,
+     (safeDownloadBlob, for WebFiles' saves): web/custom-post.js (once primordialsoup/meta/),
      canonical there, staged here by scripts/ide.sh. -->
 <script src="custom-post.js"></script>
 <style>
@@ -104,9 +104,12 @@ body { margin: 0; background: #fff; }
     ]);
     const record = params.has('record') ? Number(params.get('record') || 0) : undefined;
     const keep = params.has('keep') ? Number(params.get('keep') || 0) : 2;
-    // ?jit=n compiles each method at its nth activation (?jit alone: the
-    // first); off by default, and while recording (replay is interpreted).
-    const jit = params.has('jit') ? Number(params.get('jit') || 1) : 0;
+    // Methods are compiled at their 1000th activation, as on the sites
+    // (newspeak's deploy-boot.js); ?jit=n compiles at the nth instead (?jit
+    // alone: the first), and ?interpret never does, nor does recording
+    // (replay is interpreted).
+    const jit = params.has('interpret') ? 0
+      : params.has('jit') ? Number(params.get('jit') || 1) : 1000;
     if (jit > 0) console.log(record !== undefined ? 'eurasia: recording, so not compiling' : `eurasia: compiling methods at activation ${jit}`);
     let controls = null;
     if (record !== undefined) {

@@ -65,7 +65,7 @@
 // The version update can be done either manually (we rely on this),
 // or by applying some framework that generates this sw.js worker script.
 
-const pwaVersion = 933;
+const pwaVersion = 934;
 
 // Cache name used by the 'caches' global variable.
 // The pwaCacheName now includes the pwaVersion;
@@ -79,8 +79,6 @@ const pwaAppResources = [
     '/',
     // '/index.html', // consider adding, but '/' fetches index.html as well
     
-    '/webIDE/public/assets/lib/primordialsoup-setup.js',
-    '/webIDE/public/assets/lib/primordialsoup.js',
     '/webIDE/public/assets/lib/codemirror.js',
     '/webIDE/public/assets/lib/codemirror_autorefresh.js',
     '/webIDE/public/assets/lib/jszip.min.js',
@@ -95,8 +93,6 @@ const pwaAppResources = [
     '/webIDE/public/assets/lib/vendor/diff_match_patch-2019-07.js',
 
     '/webIDE/public/assets/lib/codemirror.css',
-    '/webIDE/public/assets/lib/primordialsoup.wasm',
-    '/webIDE/public/assets/lib/HopscotchWebIDE.vfuel',
 
     // Top level images
     // The vfuel images aliens generate requests from top level - not right, but currently so.
@@ -132,7 +128,7 @@ const pwaAppResources = [
     '/refreshImage.png',    
     '/saveImage.png',
 
-    // The IDE on Eurasia (index.html?eurasia opens webIDE/eurasia.html, which
+    // The IDE on Eurasia (index.html redirects to webIDE/eurasia.html, which
     // loads these from the site's root; newspeak's tool/deploy-site.sh puts
     // them there and bumps pwaVersion).
     '/webIDE/eurasia.html',
