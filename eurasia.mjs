@@ -265,10 +265,16 @@ function hostObjects(bytesAt, decoder, encoder, link) {
 // `args` are the program's arguments (strings; none by default, as in
 // psoup's web host), for a fresh start.
 //
+// `system` names the system the image runs on, for the program to choose what
+// suits it (newspeak's platform js hostSession): it is told by two names on the
+// global object, newspeakSystem and newspeakVM, as eastasia tells it.
+//
 // `files`, when given ({read(path) -> bytes, write(path, bytes)}: Node's),
 // serves the program's file input and output (`vm readFile:`,
 // `vm writeBytes:toFile:`); without it they fail (a page has no files).
-export async function run(wasm, snapshot, { print = console.log, record, keep = 0, jit = 0, names = false, gcStress = 0, args = [], files, stopped = false, onStart, onSaveImage, onDeliverImage, hostHeld = 'on' } = {}) {
+export async function run(wasm, snapshot, { print = console.log, record, keep = 0, jit = 0, names = false, gcStress = 0, args = [], files, stopped = false, onStart, onSaveImage, onDeliverImage, hostHeld = 'on', system = 'web' } = {}) {
+  globalThis.newspeakSystem = system;
+  globalThis.newspeakVM = 'Eurasia';
   let memory = null;
   const link = { exports: null, depth: 0, afterIdleCallback: () => {}, hostHeld };
   const decoder = new TextDecoder();

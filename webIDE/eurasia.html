@@ -62,31 +62,6 @@ body { margin: 0; background: #fff; }
   };
   // Saved images (images.mjs), in the directory eurasia-images.
   const images = imageStore('eurasia-images');
-  // A deployed application, zipped (JSZip, which this page loads): its base
-  // image, the VM it was made for, its page, and the files its platform
-  // needs (Hopscotch's CodeMirror and page helpers; its image resources).
-  const bundle = async (request, base, wasm) => {
-    const zip = new JSZip();
-    const fetchText = async (url) => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`cannot fetch ${url}: ${response.status}`);
-      return response.text();
-    };
-    const libraries = request.hopscotch
-      ? ['CodeMirror/lib/codemirror.js', 'CodeMirror/lib/codemirror.css', 'CodeMirror/addon/display/autorefresh.js', 'custom-post.js']
-      : [];
-    const tags = libraries.map((f) => f.endsWith('.css')
-      ? `<link rel="stylesheet" href="${f}">`
-      : `<script src="${f}"><\/script>`).join('\n');
-    const page = (await fetchText('app.html')).replace('<!-- LIBRARIES -->', tags);
-    zip.file('index.html', page);
-    zip.file('base.eus', base);
-    zip.file('eurasia_web.wasm', wasm);
-    zip.file('eurasia.mjs', await fetchText('eurasia.mjs'));
-    for (const f of libraries) zip.file(f, await fetchText(f));
-    for (const image of request.images) zip.file(`${image}.png`, await fetchBytes(`${image}.png`));
-    return zip.generateAsync({ type: 'blob' });
-  };
   const startingImage = async () => {
     if (params.has('snapshot')) return fetchBytes(params.get('snapshot'));
     if (params.has('image')) return images.read(params.get('image'));
@@ -172,39 +147,35 @@ body { margin: 0; background: #fff; }
         window.eurasiaRetention = (...a) => controls.retention(...a);
       },
       // The IDE hands over a genesis image (Mirrors>>deliverImage:named:)
-      // with a JSON request ({kind: 'bundle', name, hopscotch, images}): a
-      // deployment from the IDE (DeploymentManager; build and deploy design,
-      // sections 2.5 and 2.6). A VM of its own runs genesis on it, and the
-      // base image, the VM it was made for, a page (app.html) and what the
-      // application's platform needs are zipped. That may outlast the click's
-      // activation, so the page does not save the zip: it sets
-      // window.eurasiaDelivery, synchronously, to a promise of a delivery
-      // ({ok, file, size, bytes} or {ok: false, message}; never rejected),
-      // bytes the zip's (a Uint8Array). The IDE saves them as it saves any
-      // bytes, with its host's saveBytes:suggestedName:, which asks for a
-      // confirmation's click when the deploy click no longer allows a save
-      // (DeploymentManager>>deployToEurasia:withMirrors:, Browsing's
-      // saveOrConfirm:saving:).
+      // with a JSON request ({kind: 'genesis'}): its host asks for the base
+      // image (Host>>genesisOf:), for a deployment from the IDE
+      // (DeploymentManager, which bundles it with what the application
+      // needs; build and deploy design, sections 2.5 and 2.6). A VM of its
+      // own runs genesis on it. The page sets window.eurasiaDelivery,
+      // synchronously, to a promise of a delivery ({ok, bytes} or {ok:
+      // false, message}; never rejected), bytes the base image's (a
+      // Uint8Array).
       onDeliverImage: (name, genesisImage) => {
-        const request = JSON.parse(name);
-        const file = `${request.name}_eurasia_app.zip`;
+        if (JSON.parse(name).kind !== 'genesis') {
+          window.eurasiaDelivery = Promise.resolve({ ok: false, message: 'this saved image is older than this page; deploy from a fresh IDE' });
+          return;
+        }
         window.eurasiaDelivery = genesis(wasm, genesisImage)
-          .then((base) => bundle(request, base, wasm))
-          .then(async (blob) => ({
-            ok: true,
-            file,
-            size: `${(blob.size / 1048576).toFixed(1)} MB`,
-            bytes: new Uint8Array(await blob.arrayBuffer()),
-          }))
+          .then((bytes) => ({ ok: true, bytes }))
           .catch((e) => {
-            console.error(`eurasia: ${request.name} was not built:`, e);
+            console.error('eurasia: an image was not made:', e);
             return { ok: false, message: e.message };
           });
       },
       onSaveImage: (name, bytes) => {
         images.store(name, bytes).catch((e) => {
           console.error('eurasia: the image was not saved:', e);
-          alert(`The image ${name} was not saved: ${e.message}`);
+          // A message on the page until it is clicked, not a modal dialog.
+          const said = document.createElement('div');
+          said.textContent = `The image ${name} was not saved: ${e.message} (Click to dismiss.)`;
+          said.style.cssText = 'position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; padding: 8px; background: #fff2bf';
+          said.onclick = () => said.remove();
+          document.body.append(said);
         });
       },
     });
